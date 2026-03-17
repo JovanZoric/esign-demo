@@ -51,7 +51,7 @@ Start the development server:
 npm run dev
 ```
 
-The application will be available at `http://localhost:3000`
+The application will be available at `http://localhost:5174`
 
 ## Build
 
@@ -72,7 +72,7 @@ The frontend is configured to proxy API requests to the backend:
 server: {
   proxy: {
     '/api': {
-      target: 'http://localhost:8080',
+      target: 'http://localhost:8082',
       changeOrigin: true,
     }
   }
@@ -215,7 +215,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc =
 ### CORS Errors
 Backend must allow frontend origin:
 ```java
-@CrossOrigin(origins = "http://localhost:3000")
+@CrossOrigin(origins = "http://localhost:5174")
 ```
 
 ### Upload Fails

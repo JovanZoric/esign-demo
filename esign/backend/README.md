@@ -85,7 +85,7 @@ mvn clean install
 mvn spring-boot:run
 ```
 
-The application will start on `http://localhost:8080`
+The application will start on `http://localhost:8082`
 
 ### Configuration
 
@@ -154,7 +154,7 @@ CREATE TABLE documents (
 
 ### H2 Console
 
-Access the H2 database console at `http://localhost:8080/api/h2-console`
+Access the H2 database console at `http://localhost:8082/api/h2-console`
 
 - JDBC URL: `jdbc:h2:mem:esigndb`
 - Username: `sa`
@@ -165,7 +165,7 @@ Access the H2 database console at `http://localhost:8080/api/h2-console`
 Upload a pre-signed PDF to test signature verification:
 
 ```bash
-curl -X POST http://localhost:8080/api/documents/upload \
+curl -X POST http://localhost:8082/api/documents/upload \
   -F "file=@signed-document.pdf"
 ```
 

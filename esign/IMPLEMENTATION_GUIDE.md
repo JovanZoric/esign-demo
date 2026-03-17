@@ -625,7 +625,7 @@ npm run build
 ```dockerfile
 FROM openjdk:17-jdk-slim
 COPY target/qec-signing-demo-1.0.0.jar app.jar
-EXPOSE 8080
+EXPOSE 8082
 ENTRYPOINT ["java", "-jar", "/app.jar"]
 ```
 
@@ -654,7 +654,7 @@ services:
   backend:
     build: ./backend
     ports:
-      - "8080:8080"
+    - "8082:8082"
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/esign
       SPRING_DATASOURCE_USERNAME: esignuser

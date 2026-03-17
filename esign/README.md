@@ -74,7 +74,7 @@ mvn clean install
 mvn spring-boot:run
 ```
 
-Backend will start on `http://localhost:8080`
+Backend will start on `http://localhost:8082`
 
 ### Frontend Setup
 
@@ -84,11 +84,11 @@ npm install
 npm run dev
 ```
 
-Frontend will start on `http://localhost:3000`
+Frontend will start on `http://localhost:5174`
 
 ### Access the Application
 
-Open your browser and navigate to `http://localhost:3000`
+Open your browser and navigate to `http://localhost:5174`
 
 ## Features
 
@@ -398,7 +398,7 @@ spring:
 ```typescript
 server: {
   proxy: {
-    '/api': 'http://localhost:8080'  # Backend URL
+   '/api': 'http://localhost:8082'  # Backend URL
   }
 }
 ```
@@ -426,13 +426,13 @@ server: {
 
 ### Backend Won't Start
 - Check Java version: `java -version` (need 17+)
-- Verify port 8080 is free: `netstat -ano | findstr :8080`
+- Verify port 8082 is free: `netstat -ano | findstr :8082`
 - Check logs in console
 
 ### Frontend Won't Start
 - Check Node version: `node -v` (need 18+)
 - Delete `node_modules` and reinstall: `rm -rf node_modules && npm install`
-- Verify port 3000 is free
+- Verify port 5174 is free
 
 ### Upload Fails
 - Check backend console for errors

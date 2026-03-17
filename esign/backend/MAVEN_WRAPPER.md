@@ -83,7 +83,7 @@ chmod +x mvnw
 - Check internet connection
 - Set proxy if needed:
   ```bash
-  set MAVEN_OPTS=-Dhttp.proxyHost=proxy.company.com -Dhttp.proxyPort=8080
+  set MAVEN_OPTS=-Dhttp.proxyHost=proxy.company.com -Dhttp.proxyPort=8082
   ```
 
 ## IDE Integration
