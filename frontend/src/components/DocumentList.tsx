@@ -49,7 +49,10 @@ const DocumentList: React.FC<DocumentListProps> = ({ documents, onRefresh, onSel
 
   const getSignatureStatusBadge = (doc: DocumentDTO) => {
     if (doc.isPartiallySigned) {
-      return <span className="badge badge-info">DEMO Partially Signed</span>;
+      if (doc.isDemoSignature) {
+        return <span className="badge badge-info">DEMO Partially Signed</span>;
+      }
+      return <span className="badge badge-info">REAL Partially Signed</span>;
     }
 
     if (!doc.isSigned) {
@@ -63,9 +66,12 @@ const DocumentList: React.FC<DocumentListProps> = ({ documents, onRefresh, onSel
     if (doc.verificationStatus?.includes('Valid')) {
       return (
         <>
-          <span className="badge badge-success">Signed</span>
+          <span className="badge badge-success">REAL Signed</span>
           {doc.isQecCertificate && (
             <span className="badge badge-qec">QEC</span>
+          )}
+          {doc.ocspStatus === 'WARNING' && (
+            <span className="badge badge-warning">OCSP Warning</span>
           )}
         </>
       );

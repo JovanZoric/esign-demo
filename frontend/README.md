@@ -79,6 +79,21 @@ server: {
 }
 ```
 
+## NexU REAL Signing Setup
+
+The app now supports two signing modes:
+- `DEMO`: existing visible marker signature flow.
+- `REAL`: hash preparation on backend + NexU smart-card signing + backend finalization.
+
+REAL mode prerequisites:
+1. Install NexU middleware and run it on localhost port `9889`.
+2. Ensure Serbian ID card PKCS#11 middleware is installed (for example, CelikApi.dll / srb-id-pkcs11 depending on your environment).
+3. Replace the placeholder file `public/nexu.js` with the official NexU bridge script that exposes:
+  - `nexu_get_certificates(success, error)`
+  - `nexu_sign_with_token(certificate, hashToSignBase64, success, error)`
+
+If `public/nexu.js` is not replaced, REAL mode will show an explicit configuration error.
+
 ## Client-Side Signing Implementation
 
 ### Demo Mode (Current Implementation)

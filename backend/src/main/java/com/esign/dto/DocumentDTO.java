@@ -28,5 +28,8 @@ public class DocumentDTO {
     private Boolean isDemoSignature;
     private String certificatePolicies;
     private String verificationStatus;
+    private String ocspStatus;
+    private String ocspResponder;
+    private String ocspMessage;
     private Long fileSize;
 }

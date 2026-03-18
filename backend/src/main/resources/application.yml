@@ -43,3 +43,6 @@ app:
     location: ./uploads
   signature:
     verify-on-upload: true
+    session-ttl-seconds: 180
+    ocsp-url: https://ocsp.mup.gov.rs
+    ocsp-timeout-ms: 2500

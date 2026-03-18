@@ -112,4 +112,14 @@ public class FileStorageService {
             throw new RuntimeException("Failed to read file: " + filename, e);
         }
     }
+
+    public void overwrite(String filename, byte[] content) {
+        try {
+            Path file = load(filename);
+            Files.write(file, content);
+            log.info("File overwritten: {}", filename);
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to overwrite file: " + filename, e);
+        }
+    }
 }

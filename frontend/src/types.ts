@@ -15,6 +15,9 @@ export interface DocumentDTO {
   isDemoSignature?: boolean;
   certificatePolicies?: string;
   verificationStatus?: string;
+  ocspStatus?: string;
+  ocspResponder?: string;
+  ocspMessage?: string;
   fileSize: number;
 }
 
@@ -33,5 +36,33 @@ export interface SignatureInfo {
   isValid?: boolean;
   isDemoSignature?: boolean;
   verificationStatus?: string;
+  ocspStatus?: string;
+  ocspResponder?: string;
+  ocspMessage?: string;
   errorMessage?: string;
+}
+
+export interface PrepareHashRequest {
+  signerName?: string;
+  reason?: string;
+  hashAlgorithm?: 'SHA-256' | 'SHA-512';
+}
+
+export interface PrepareHashResponse {
+  documentId: number;
+  sessionId: string;
+  hashAlgorithm: string;
+  hashToSignBase64: string;
+  signatureCount: number;
+  requiredSignatures: number;
+  expiresAt: string;
+}
+
+export interface FinalizeSignatureRequest {
+  sessionId: string;
+  signatureBase64: string;
+  signerName?: string;
+  reason?: string;
+  certificateBase64?: string;
+  certificateChainBase64?: string[];
 }

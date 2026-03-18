@@ -4,6 +4,7 @@ import { documentApi } from '../api';
 import PdfViewer from './PdfViewer';
 import SignatureDetails from './SignatureDetails';
 import { PdfSigningService, addVisibleSignature } from '../services/pdfSigningService';
+import { NexuSigningService } from '../services/nexuSigningService';
 
 interface DocumentViewerProps {
   document: DocumentDTO;
@@ -20,6 +21,8 @@ const DocumentViewer: React.FC<DocumentViewerProps> = ({ document, onClose, onDo
   const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+
+  const nexuSigningService = new NexuSigningService();
 
   useEffect(() => {
     setCurrentDocument(document);
@@ -88,48 +91,63 @@ const DocumentViewer: React.FC<DocumentViewerProps> = ({ document, onClose, onDo
         return;
       }
 
-      if (!PdfSigningService.isBrowserSupported()) {
-        setError('Your browser does not support the required cryptographic APIs');
-        return;
-      }
-
-      const useDemoSign = confirm(
-        'DEMO MODE:\n\n' +
-        'This demo will create a visible signature annotation.\n\n' +
-        'In production with a real QEC smart card:\n' +
-        '- The browser would prompt for certificate selection\n' +
-        '- You would enter your smart card PIN\n' +
-        '- A cryptographic signature would be created\n\n' +
-        'Click OK to proceed with demo signature.'
+      const useRealSign = confirm(
+        'Choose signing mode:\n\n' +
+        '- Click OK for REAL sign (NexU + smart card on localhost:9889)\n' +
+        '- Click Cancel for DEMO sign (visible marker only)'
       );
-
-      if (!useDemoSign) {
-        setSigning(false);
-        return;
-      }
 
       const signerName = prompt('Enter signer name:', 'QEC Demo User');
       if (!signerName) {
-        setSigning(false);
         return;
       }
 
-      const nextSignatureNumber = currentDocument.signatureCount + 1;
-      const signedPdfBytes = await addVisibleSignature(pdfData, signerName, nextSignatureNumber);
+      if (useRealSign) {
+        const reason = 'Real smart-card signature via NexU';
+        const prepare = await documentApi.prepareHash(currentDocument.id, {
+          signerName,
+          reason,
+          hashAlgorithm: 'SHA-256',
+        });
 
-      const signedPdfBuffer = signedPdfBytes.slice().buffer as ArrayBuffer;
-      const signedBlob = new Blob([signedPdfBuffer], { type: 'application/pdf' });
-      const signedFile = new File([signedBlob], currentDocument.filename, { type: 'application/pdf' });
+        const nexuResult = await nexuSigningService.signHash(prepare.hashToSignBase64, prepare.hashAlgorithm);
 
-      const updatedDoc = await documentApi.updateSignedDocument(currentDocument.id, signedFile);
-      setCurrentDocument(updatedDoc);
-      setSuccess(`Document signed successfully. Signature progress: ${updatedDoc.signatureCount}/${updatedDoc.requiredSignatures}. Note: This is a demo signature.`);
+        const updatedDoc = await documentApi.finalizeSignature(currentDocument.id, {
+          sessionId: prepare.sessionId,
+          signatureBase64: nexuResult.signatureBase64,
+          signerName,
+          reason,
+          certificateBase64: nexuResult.certificateBase64,
+        });
+
+        setCurrentDocument(updatedDoc);
+        setSuccess(
+          `REAL signature finalized. Signature progress: ${updatedDoc.signatureCount}/${updatedDoc.requiredSignatures}.` +
+          (updatedDoc.ocspStatus === 'WARNING' ? ' OCSP warning reported.' : '')
+        );
+      } else {
+        if (!PdfSigningService.isBrowserSupported()) {
+          setError('Your browser does not support the required cryptographic APIs');
+          return;
+        }
+
+        const nextSignatureNumber = currentDocument.signatureCount + 1;
+        const signedPdfBytes = await addVisibleSignature(pdfData, signerName, nextSignatureNumber);
+
+        const signedPdfBuffer = signedPdfBytes.slice().buffer as ArrayBuffer;
+        const signedBlob = new Blob([signedPdfBuffer], { type: 'application/pdf' });
+        const signedFile = new File([signedBlob], currentDocument.filename, { type: 'application/pdf' });
+
+        const updatedDoc = await documentApi.updateSignedDocument(currentDocument.id, signedFile);
+        setCurrentDocument(updatedDoc);
+        setSuccess(`Document signed successfully. Signature progress: ${updatedDoc.signatureCount}/${updatedDoc.requiredSignatures}. Note: This is a demo signature.`);
+      }
 
       await loadDocument();
       onDocumentUpdated();
     } catch (err: any) {
       console.error('Error signing document:', err);
-      setError(`Failed to sign document: ${err.message}`);
+      setError(`Failed to sign document: ${err?.message ?? 'Unknown error'}`);
     } finally {
       setSigning(false);
     }
@@ -162,8 +180,11 @@ const DocumentViewer: React.FC<DocumentViewerProps> = ({ document, onClose, onDo
 
         <div className="signature-progress-banner">
           <strong>Signature progress:</strong> {currentDocument.signatureCount}/{currentDocument.requiredSignatures}
-          {currentDocument.isPartiallySigned && <span className="badge badge-info">DEMO Partially Signed</span>}
+          {currentDocument.isPartiallySigned && currentDocument.isDemoSignature && <span className="badge badge-info">DEMO Partially Signed</span>}
+          {currentDocument.isPartiallySigned && !currentDocument.isDemoSignature && <span className="badge badge-info">REAL Partially Signed</span>}
           {currentDocument.isSigned && currentDocument.isDemoSignature && <span className="badge badge-info">DEMO Signed</span>}
+          {currentDocument.isSigned && !currentDocument.isDemoSignature && <span className="badge badge-success">REAL Signed</span>}
+          {currentDocument.ocspStatus === 'WARNING' && <span className="badge badge-warning">OCSP Warning</span>}
         </div>
 
         <div style={{ marginBottom: '1rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
@@ -173,7 +194,7 @@ const DocumentViewer: React.FC<DocumentViewerProps> = ({ document, onClose, onDo
               disabled={signing}
               className="btn btn-success"
             >
-              {signing ? 'Signing...' : `Add Signature ${currentDocument.signatureCount + 1}`}
+              {signing ? 'Signing...' : `Add Signature ${currentDocument.signatureCount + 1} (DEMO/REAL)`}
             </button>
           )}
 
