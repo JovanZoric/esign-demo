@@ -1,5 +1,5 @@
 (function () {
-  var BASE_URL = 'https://localhost:9889/rest/';
+  var BASE_URL = 'http://localhost:9779/rest/';
 
   function toErrorPayload(error, operation) {
     if (!error) {

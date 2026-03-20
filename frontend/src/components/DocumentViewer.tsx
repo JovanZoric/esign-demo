@@ -93,7 +93,7 @@ const DocumentViewer: React.FC<DocumentViewerProps> = ({ document, onClose, onDo
 
       const useRealSign = confirm(
         'Choose signing mode:\n\n' +
-        '- Click OK for REAL sign (NexU + smart card on localhost:9889)\n' +
+        '- Click OK for REAL sign (NexU + smart card on localhost:9779)\n' +
         '- Click Cancel for DEMO sign (visible marker only)'
       );
 

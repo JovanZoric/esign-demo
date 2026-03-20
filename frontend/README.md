@@ -86,7 +86,7 @@ The app now supports two signing modes:
 - `REAL`: hash preparation on backend + NexU smart-card signing + backend finalization.
 
 REAL mode prerequisites:
-1. Install NexU middleware and run it on localhost port `9889`.
+1. Install NexU middleware and run it on localhost port `9779`.
 2. Ensure Serbian ID card PKCS#11 middleware is installed (for example, CelikApi.dll / srb-id-pkcs11 depending on your environment).
 3. Replace the placeholder file `public/nexu.js` with the official NexU bridge script that exposes:
   - `nexu_get_certificates(success, error)`
