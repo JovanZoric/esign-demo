@@ -15,6 +15,7 @@
     <groupId>com.esign</groupId>
     <artifactId>qec-signing-demo</artifactId>
     <version>1.0.0</version>
+    <packaging>war</packaging>
     <name>QEC Smart Card PDF Signing Demo</name>
     <description>Demo application for QEC smart card PDF signing integration</description>
 
@@ -30,6 +31,12 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-tomcat</artifactId>
+            <scope>provided</scope>
         </dependency>
 
         <!-- Spring Boot JPA -->
@@ -88,6 +95,7 @@
     </dependencies>
 
     <build>
+        <finalName>api</finalName>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

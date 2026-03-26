@@ -34,15 +34,14 @@ spring:
 # Server Configuration
 server:
   port: 8082
-  servlet:
-    context-path: /api
 
 # Application Configuration
 app:
   storage:
-    location: ./uploads
+    location: ${APP_STORAGE_LOCATION:./uploads}
   signature:
     verify-on-upload: true
     session-ttl-seconds: 180
+    ocsp-enabled: false
     ocsp-url: https://ocsp.mup.gov.rs
     ocsp-timeout-ms: 2500

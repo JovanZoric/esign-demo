@@ -31,7 +31,7 @@ declare global {
 }
 
 export class NexuSigningService {
-  private readonly nexuScriptUrl = '/nexu.js';
+  private readonly nexuScriptUrl = this.resolveNexuScriptUrl();
 
   async signHash(hashToSignBase64: string, digestAlgorithm = 'SHA-256'): Promise<NexuSignResult> {
     await this.ensureBridgeLoaded();
@@ -49,7 +49,9 @@ export class NexuSigningService {
     await this.injectScript(this.nexuScriptUrl);
 
     if (!window.nexu_get_certificates || (!window.nexu_sign_with_token_infos && !window.nexu_sign)) {
-      throw new Error('NexU bridge is not available. Install NexU and provide a compatible nexu.js bridge script on /nexu.js.');
+      throw new Error(
+        `NexU bridge is not available. Install NexU and provide a compatible nexu.js bridge script at ${this.nexuScriptUrl}.`
+      );
     }
   }
 
@@ -66,9 +68,16 @@ export class NexuSigningService {
       script.async = true;
       script.dataset.nexuBridge = src;
       script.onload = () => resolve();
-      script.onerror = () => reject(new Error('Unable to load NexU bridge script from /nexu.js'));
+      script.onerror = () => reject(new Error(`Unable to load NexU bridge script from ${src}`));
       document.head.appendChild(script);
     });
+  }
+
+  private resolveNexuScriptUrl(): string {
+    const baseUrl = import.meta.env.BASE_URL || '/';
+    const normalizedBaseUrl = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+
+    return new URL('nexu.js', window.location.origin + normalizedBaseUrl).toString();
   }
 
   private getCertificateFromToken(): Promise<NexuCertificate> {

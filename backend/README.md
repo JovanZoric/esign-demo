@@ -113,10 +113,23 @@ Edit `src/main/resources/application.yml`:
 ```yaml
 app:
   storage:
-    location: ./uploads  # PDF storage directory
+    location: ${APP_STORAGE_LOCATION:./uploads}  # PDF storage directory
   signature:
     verify-on-upload: true  # Automatically verify signatures on upload
 ```
+
+## Tomcat Deployment
+
+Build the WAR for external Tomcat 10+:
+
+```bash
+cd backend
+mvn clean package
+```
+
+Deploy `target/esign-server.war` to the Tomcat `webapps` directory.
+
+For production deployments, set `APP_STORAGE_LOCATION` to a persistent absolute path instead of relying on the local default.
 
 ## QEC Certificate Detection
 
@@ -207,7 +220,7 @@ curl -X POST http://localhost:8082/api/documents/upload \
 
 ### Common Issues
 
-1. **Upload directory not created**: Application automatically creates `./uploads` on startup
+1. **Upload directory not created**: Application automatically creates the configured `APP_STORAGE_LOCATION` path, which defaults to `./uploads` for local development
 2. **PDF signature not detected**: Ensure PDF is signed with PKCS#7/CMS signature
 3. **QEC not detected**: Update OID constants in `PdfSignatureVerificationService` to match your CA
 4. **File too large**: Adjust `spring.servlet.multipart.max-file-size` in application.yml

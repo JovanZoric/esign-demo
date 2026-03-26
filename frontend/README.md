@@ -61,7 +61,7 @@ Build for production:
 npm run build
 ```
 
-The built files will be in the `dist` directory.
+The built files will be in the `esign` directory.
 
 ## Configuration
 

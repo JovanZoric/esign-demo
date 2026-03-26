@@ -11,6 +11,9 @@ import java.net.URL;
 @Service
 public class OcspValidationService {
 
+    @Value("${app.signature.ocsp-enabled:true}")
+    private boolean ocspEnabled;
+
     @Value("${app.signature.ocsp-url:https://ocsp.mup.gov.rs}")
     private String ocspUrl;
 
@@ -18,6 +21,14 @@ public class OcspValidationService {
     private int timeoutMs;
 
     public OcspResult performSoftCheck() {
+        if (!ocspEnabled) {
+            return OcspResult.builder()
+                    .status("OFFLINE")
+                    .responder(ocspUrl)
+                    .message("OCSP check disabled (offline mode)")
+                    .build();
+        }
+
         HttpURLConnection connection = null;
         try {
             URL url = new URL(ocspUrl);
