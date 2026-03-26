@@ -3,16 +3,16 @@ import { DocumentDTO, SignatureInfo } from '../types';
 import { documentApi } from '../api';
 import PdfViewer from './PdfViewer';
 import SignatureDetails from './SignatureDetails';
-import { PdfSigningService, addVisibleSignature } from '../services/pdfSigningService';
-import { NexuSigningService } from '../services/nexuSigningService';
+import { NexuStatus, signWithPhrase } from '../services/nexuMupService';
 
 interface DocumentViewerProps {
   document: DocumentDTO;
   onClose: () => void;
   onDocumentUpdated: () => void;
+  nexuStatus: NexuStatus;
 }
 
-const DocumentViewer: React.FC<DocumentViewerProps> = ({ document, onClose, onDocumentUpdated }) => {
+const DocumentViewer: React.FC<DocumentViewerProps> = ({ document, onClose, onDocumentUpdated, nexuStatus }) => {
   const [currentDocument, setCurrentDocument] = useState<DocumentDTO>(document);
   const [pdfData, setPdfData] = useState<Uint8Array | null>(null);
   const [signatureInfo, setSignatureInfo] = useState<SignatureInfo | null>(null);
@@ -21,8 +21,6 @@ const DocumentViewer: React.FC<DocumentViewerProps> = ({ document, onClose, onDo
   const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-
-  const nexuSigningService = new NexuSigningService();
 
   useEffect(() => {
     setCurrentDocument(document);
@@ -91,57 +89,29 @@ const DocumentViewer: React.FC<DocumentViewerProps> = ({ document, onClose, onDo
         return;
       }
 
-      const useRealSign = confirm(
-        'Choose signing mode:\n\n' +
-        '- Click OK for REAL sign (NexU + smart card on localhost:9779)\n' +
-        '- Click Cancel for DEMO sign (visible marker only)'
-      );
-
-      const signerName = prompt('Enter signer name:', 'QEC Demo User');
-      if (!signerName) {
+      if (nexuStatus !== 'available') {
+        setError('NexU application is not available. Please start NexU and refresh the page.');
         return;
       }
 
-      if (useRealSign) {
-        const reason = 'Real smart-card signature via NexU';
-        const prepare = await documentApi.prepareHash(currentDocument.id, {
-          signerName,
-          reason,
-          hashAlgorithm: 'SHA-256',
-        });
-
-        const nexuResult = await nexuSigningService.signHash(prepare.hashToSignBase64, prepare.hashAlgorithm);
-
-        const updatedDoc = await documentApi.finalizeSignature(currentDocument.id, {
-          sessionId: prepare.sessionId,
-          signatureBase64: nexuResult.signatureBase64,
-          signerName,
-          reason,
-          certificateBase64: nexuResult.certificateBase64,
-        });
-
-        setCurrentDocument(updatedDoc);
-        setSuccess(
-          `REAL signature finalized. Signature progress: ${updatedDoc.signatureCount}/${updatedDoc.requiredSignatures}.` +
-          (updatedDoc.ocspStatus === 'WARNING' ? ' OCSP warning reported.' : '')
-        );
-      } else {
-        if (!PdfSigningService.isBrowserSupported()) {
-          setError('Your browser does not support the required cryptographic APIs');
-          return;
-        }
-
-        const nextSignatureNumber = currentDocument.signatureCount + 1;
-        const signedPdfBytes = await addVisibleSignature(pdfData, signerName, nextSignatureNumber);
-
-        const signedPdfBuffer = signedPdfBytes.slice().buffer as ArrayBuffer;
-        const signedBlob = new Blob([signedPdfBuffer], { type: 'application/pdf' });
-        const signedFile = new File([signedBlob], currentDocument.filename, { type: 'application/pdf' });
-
-        const updatedDoc = await documentApi.updateSignedDocument(currentDocument.id, signedFile);
-        setCurrentDocument(updatedDoc);
-        setSuccess(`Document signed successfully. Signature progress: ${updatedDoc.signatureCount}/${updatedDoc.requiredSignatures}. Note: This is a demo signature.`);
+      // Convert current PDF bytes to base64 for NexU
+      let binaryStr = '';
+      for (let i = 0; i < pdfData.length; i++) {
+        binaryStr += String.fromCharCode(pdfData[i]);
       }
+      const documentData = btoa(binaryStr);
+
+      const signedBytes = await signWithPhrase(documentData, currentDocument.filename);
+
+      const signedBlob = new Blob([signedBytes.buffer as ArrayBuffer], { type: 'application/pdf' });
+      const signedFile = new File([signedBlob], currentDocument.filename, { type: 'application/pdf' });
+
+      const updatedDoc = await documentApi.updateSignedDocument(currentDocument.id, signedFile);
+      setCurrentDocument(updatedDoc);
+      setSuccess(
+        `Signature applied. Progress: ${updatedDoc.signatureCount}/${updatedDoc.requiredSignatures}.` +
+        (updatedDoc.ocspStatus === 'WARNING' ? ' OCSP warning reported.' : '')
+      );
 
       await loadDocument();
       onDocumentUpdated();
@@ -191,10 +161,12 @@ const DocumentViewer: React.FC<DocumentViewerProps> = ({ document, onClose, onDo
           {currentDocument.signatureCount < currentDocument.requiredSignatures && (
             <button
               onClick={handleSignDocument}
-              disabled={signing}
+              disabled={signing || nexuStatus !== 'available'}
               className="btn btn-success"
             >
-              {signing ? 'Signing...' : `Add Signature ${currentDocument.signatureCount + 1} (DEMO/REAL)`}
+              {signing ? 'Signing…' : nexuStatus !== 'available'
+                ? 'NexU unavailable'
+                : `Add Signature ${currentDocument.signatureCount + 1}`}
             </button>
           )}
 

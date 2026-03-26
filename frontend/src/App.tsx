@@ -5,15 +5,18 @@ import { documentApi } from './api';
 import FileUpload from './components/FileUpload';
 import DocumentList from './components/DocumentList';
 import DocumentViewer from './components/DocumentViewer';
+import { checkNexuStatus, NexuStatus } from './services/nexuMupService';
 
 function App() {
   const [documents, setDocuments] = useState<DocumentDTO[]>([]);
   const [selectedDocument, setSelectedDocument] = useState<DocumentDTO | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [nexuStatus, setNexuStatus] = useState<NexuStatus>('checking');
 
   useEffect(() => {
     loadDocuments();
+    checkNexuStatus().then((ok) => setNexuStatus(ok ? 'available' : 'unavailable'));
   }, []);
 
   const loadDocuments = async () => {
@@ -54,6 +57,11 @@ function App() {
       <header className="header">
         <h1>🔐 QEC Smart Card PDF Signing Demo</h1>
         <p>Upload, sign, and verify PDF documents with Qualified Electronic Certificates</p>
+        <div style={{ marginTop: '0.5rem' }}>
+          {nexuStatus === 'checking' && <span className="badge badge-info">Checking NexU availability…</span>}
+          {nexuStatus === 'available' && <span className="badge badge-success">NexU available</span>}
+          {nexuStatus === 'unavailable' && <span className="badge badge-warning">NexU unavailable – signing disabled</span>}
+        </div>
       </header>
 
       <main className="container">
@@ -112,6 +120,7 @@ function App() {
           document={selectedDocument}
           onClose={handleCloseViewer}
           onDocumentUpdated={handleDocumentUpdated}
+          nexuStatus={nexuStatus}
         />
       )}
     </div>

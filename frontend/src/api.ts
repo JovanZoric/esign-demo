@@ -1,9 +1,6 @@
 import axios from 'axios';
 import {
   DocumentDTO,
-  FinalizeSignatureRequest,
-  PrepareHashRequest,
-  PrepareHashResponse,
   SignatureInfo,
 } from './types';
 
@@ -52,16 +49,6 @@ export const documentApi = {
 
   verifySignature: async (id: number): Promise<SignatureInfo> => {
     const response = await axios.post(`${API_BASE_URL}/${id}/verify-signature`);
-    return response.data;
-  },
-
-  prepareHash: async (id: number, payload: PrepareHashRequest): Promise<PrepareHashResponse> => {
-    const response = await axios.post(`${API_BASE_URL}/${id}/prepare-hash`, payload);
-    return response.data;
-  },
-
-  finalizeSignature: async (id: number, payload: FinalizeSignatureRequest): Promise<DocumentDTO> => {
-    const response = await axios.post(`${API_BASE_URL}/${id}/finalize-signature`, payload);
     return response.data;
   },
 
