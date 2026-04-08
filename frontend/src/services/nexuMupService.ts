@@ -1,4 +1,4 @@
-const NEXU_BASE_URL = 'http://localhost:9779/rest/mup';
+const NEXU_BASE_URL = 'https://localhost:9889/rest/mup';
 
 export type NexuStatus = 'checking' | 'available' | 'unavailable';
 
@@ -19,6 +19,11 @@ export async function checkNexuStatus(): Promise<boolean> {
     const response = await fetch(`${NEXU_BASE_URL}/status`, {
       method: 'GET',
       mode: 'cors',
+      headers: {
+        'Sec-Fetch-Dest': 'empty',
+        'Sec-Fetch-Mode': 'cors',
+        'Sec-Fetch-Site': 'cross-site',
+      },
     });
     return response.ok;
   } catch {
@@ -46,7 +51,12 @@ export async function signWithPhrase(
     method: 'POST',
     cache: 'no-cache',
     mode: 'cors',
-    headers: { 'Content-Type': 'application/json;charset=UTF-8' },
+    headers: {
+      'Content-Type': 'application/json',
+      'Sec-Fetch-Dest': 'empty',
+      'Sec-Fetch-Mode': 'cors',
+      'Sec-Fetch-Site': 'cross-site',
+    },
     body: JSON.stringify(body),
   });
 
