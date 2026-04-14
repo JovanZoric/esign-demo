@@ -1,4 +1,29 @@
-const NEXU_BASE_URL = 'https://localhost:9889/rest/mup';
+function resolveNexuBaseUrl(): string {
+  const configured = import.meta.env.VITE_NEXU_BASE_URL?.trim();
+
+  if (!configured) {
+    throw new Error('[NexU] Missing VITE_NEXU_BASE_URL. Define it in frontend/.env.development.');
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(configured);
+  } catch {
+    throw new Error(`[NexU] Invalid VITE_NEXU_BASE_URL: "${configured}"`);
+  }
+
+  if (!['http:', 'https:'].includes(parsed.protocol)) {
+    throw new Error('[NexU] VITE_NEXU_BASE_URL must use http/https.');
+  }
+
+  if (parsed.pathname.startsWith('/api')) {
+    console.warn('[NexU] VITE_NEXU_BASE_URL points to /api and may be proxy-routed. Use direct NexU endpoint.');
+  }
+
+  return parsed.toString().replace(/\/$/, '');
+}
+
+const NEXU_BASE_URL = resolveNexuBaseUrl();
 
 export type NexuStatus = 'checking' | 'available' | 'unavailable';
 
@@ -14,16 +39,17 @@ export interface SignWithPhraseRequest {
   phrase: string;
 }
 
+export interface SignWithPhraseResponse {
+  success: boolean;
+  signedContentDigest: string;
+  signedContent: string;
+}
+
 export async function checkNexuStatus(): Promise<boolean> {
   try {
     const response = await fetch(`${NEXU_BASE_URL}/status`, {
       method: 'GET',
-      mode: 'cors',
-      headers: {
-        'Sec-Fetch-Dest': 'empty',
-        'Sec-Fetch-Mode': 'cors',
-        'Sec-Fetch-Site': 'cross-site',
-      },
+      mode: 'cors'
     });
     return response.ok;
   } catch {
@@ -53,9 +79,6 @@ export async function signWithPhrase(
     mode: 'cors',
     headers: {
       'Content-Type': 'application/json',
-      'Sec-Fetch-Dest': 'empty',
-      'Sec-Fetch-Mode': 'cors',
-      'Sec-Fetch-Site': 'cross-site',
     },
     body: JSON.stringify(body),
   });
@@ -65,17 +88,17 @@ export async function signWithPhrase(
     throw new Error(`NexU sign-with-phrase failed (${response.status}): ${text}`);
   }
 
-  const json = await response.json();
+  const json: SignWithPhraseResponse = await response.json();
 
-  // encodedResponse=true → signed document comes back as base64 string
-  const signedBase64: string =
-    json.signedDocumentData ?? json.documentData ?? json.data ?? '';
+  if (!json.success) {
+    throw new Error('NexU sign-with-phrase returned success=false');
+  }
 
-  if (!signedBase64) {
+  if (!json.signedContent) {
     throw new Error('NexU response did not contain a signed document payload');
   }
 
-  const binaryString = atob(signedBase64);
+  const binaryString = atob(json.signedContent);
   const bytes = new Uint8Array(binaryString.length);
   for (let i = 0; i < binaryString.length; i++) {
     bytes[i] = binaryString.charCodeAt(i);

@@ -79,6 +79,19 @@ server: {
 }
 ```
 
+Only `/api` calls are proxied through Vite. NexU requests should stay browser-direct and use an absolute URL.
+
+Set NexU base URL in development:
+
+```bash
+# frontend/.env.development
+VITE_NEXU_BASE_URL=https://localhost:9889/rest/mup
+```
+
+Notes:
+- Do not point `VITE_NEXU_BASE_URL` to `/api/...` because that can route through proxy/backend.
+- Do not manually set `Sec-Fetch-*` headers in frontend code; browsers control these headers.
+
 ## NexU REAL Signing Setup
 
 The app now supports two signing modes:
