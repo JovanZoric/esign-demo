@@ -351,16 +351,19 @@ Both frontend and backend run on localhost with CORS enabled.
    npm run build
    ```
 
+   The production assets are generated in `frontend/esign`.
+
 2. **Deploy Backend**
    ```bash
    cd backend
    mvn clean package
-   java -jar target/qec-signing-demo-1.0.0.jar
    ```
 
+   Deploy `target/esign-server.war` to Tomcat 10+.
+
 3. **Web Server**
-   - Serve frontend build from nginx/Apache
-   - Proxy `/api` to backend
+   - Serve `frontend/esign` from nginx/Apache
+   - Proxy requests to the deployed Tomcat application
    - Enable HTTPS with valid certificate
 
 4. **Database**
@@ -383,7 +386,7 @@ Both frontend and backend run on localhost with CORS enabled.
 ```yaml
 app:
   storage:
-    location: ./uploads  # PDF storage path
+      location: ${APP_STORAGE_LOCATION:./uploads}  # PDF storage path
   signature:
     verify-on-upload: true  # Auto-verify on upload
 

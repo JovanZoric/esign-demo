@@ -26,6 +26,11 @@ export class PdfSigningService {
    */
   async signPdfWithCertificate(pdfBytes: Uint8Array): Promise<SignatureResult> {
     try {
+      // Check browser compatibility
+      if (!PdfSigningService.isBrowserSupported()) {
+        console.warn('Browser may not fully support required cryptographic APIs');
+      }
+      
       // Get client certificate (from smart card in production)
       const certData = await this.getClientCertificate();
       
@@ -62,7 +67,14 @@ export class PdfSigningService {
       
     } catch (error) {
       console.error('PDF signing error:', error);
-      throw new Error(`Failed to sign PDF: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      const errorMsg = error instanceof Error ? error.message : 'Unknown error';
+      
+      // Provide specific error guidance
+      if (errorMsg.includes('crypto') || errorMsg.includes('forge')) {
+        throw new Error(`Cryptographic operation failed: ${errorMsg}. Your browser may not support required cryptographic APIs. Try using a newer version of Chrome (v105+).`);
+      }
+      
+      throw new Error(`Failed to sign PDF: ${errorMsg}`);
     }
   }
 
@@ -79,33 +91,54 @@ export class PdfSigningService {
    * For now, this creates a demo self-signed certificate.
    */
   private async getClientCertificate(): Promise<{ certificate: forge.pki.Certificate, privateKey: forge.pki.PrivateKey }> {
-    // Generate demo certificate (replace with Web Crypto API for smart card)
-    const keys = forge.pki.rsa.generateKeyPair(2048);
-    const cert = forge.pki.createCertificate();
-    
-    cert.publicKey = keys.publicKey;
-    cert.serialNumber = '01';
-    cert.validity.notBefore = new Date();
-    cert.validity.notAfter = new Date();
-    cert.validity.notAfter.setFullYear(cert.validity.notBefore.getFullYear() + 1);
-    
-    const attrs = [
-      { name: 'commonName', value: 'Demo QEC User' },
-      { name: 'countryName', value: 'PL' },
-      { name: 'organizationName', value: 'Demo Organization' },
-      { shortName: 'OU', value: 'QEC Demo' }
-    ];
-    
-    cert.setSubject(attrs);
-    cert.setIssuer(attrs);
-    
-    // Self-sign
-    cert.sign(keys.privateKey, forge.md.sha256.create());
-    
-    return {
-      certificate: cert,
-      privateKey: keys.privateKey
-    };
+    try {
+      // Log browser info for debugging
+      const userAgent = navigator.userAgent;
+      console.debug('Browser:', userAgent);
+      
+      // Generate demo certificate (replace with Web Crypto API for smart card)
+      console.debug('Generating RSA key pair (2048-bit)...');
+      const keys = forge.pki.rsa.generateKeyPair(2048);
+      
+      console.debug('Creating self-signed certificate...');
+      const cert = forge.pki.createCertificate();
+      
+      cert.publicKey = keys.publicKey;
+      cert.serialNumber = '01';
+      cert.validity.notBefore = new Date();
+      cert.validity.notAfter = new Date();
+      cert.validity.notAfter.setFullYear(cert.validity.notBefore.getFullYear() + 1);
+      
+      const attrs = [
+        { name: 'commonName', value: 'Demo QEC User' },
+        { name: 'countryName', value: 'PL' },
+        { name: 'organizationName', value: 'Demo Organization' },
+        { shortName: 'OU', value: 'QEC Demo' }
+      ];
+      
+      cert.setSubject(attrs);
+      cert.setIssuer(attrs);
+      
+      // Self-sign
+      console.debug('Signing certificate with SHA-256...');
+      cert.sign(keys.privateKey, forge.md.sha256.create());
+      
+      console.debug('Certificate generated successfully');
+      return {
+        certificate: cert,
+        privateKey: keys.privateKey
+      };
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : String(error);
+      console.error('Certificate generation failed:', errorMsg);
+      
+      // Check for specific crypto errors that might indicate browser version issue
+      if (errorMsg.includes('not a function') || errorMsg.includes('not supported')) {
+        throw new Error(`Your browser version may not support required cryptographic APIs. Please update to Chrome v105 or later. Error: ${errorMsg}`);
+      }
+      
+      throw error;
+    }
   }
 
   /**
@@ -228,9 +261,43 @@ export class PdfSigningService {
    * Check if browser supports required APIs
    */
   static isBrowserSupported(): boolean {
-    return typeof window !== 'undefined' && 
-           typeof window.crypto !== 'undefined' &&
-           typeof window.crypto.subtle !== 'undefined';
+    try {
+      return typeof window !== 'undefined' && 
+             typeof window.crypto !== 'undefined' &&
+             typeof window.crypto.subtle !== 'undefined';
+    } catch (e) {
+      console.warn('Browser compatibility check failed:', e);
+      return false;
+    }
+  }
+
+  /**
+   * Get browser version information for compatibility tracking
+   */
+  static getBrowserInfo(): { name: string; version: string } {
+    const ua = navigator.userAgent;
+    let browserName = 'Unknown';
+    let version = 'Unknown';
+
+    if (ua.indexOf('Chrome') > -1 && ua.indexOf('Chromium') === -1) {
+      browserName = 'Chrome';
+      const match = ua.match(/Chrome\/(\d+)/);
+      version = match ? match[1] : 'Unknown';
+    } else if (ua.indexOf('Chromium') > -1) {
+      browserName = 'Chromium';
+      const match = ua.match(/Chromium\/(\d+)/);
+      version = match ? match[1] : 'Unknown';
+    } else if (ua.indexOf('Firefox') > -1) {
+      browserName = 'Firefox';
+      const match = ua.match(/Firefox\/(\d+)/);
+      version = match ? match[1] : 'Unknown';
+    } else if (ua.indexOf('Safari') > -1) {
+      browserName = 'Safari';
+      const match = ua.match(/Version\/(\d+)/);
+      version = match ? match[1] : 'Unknown';
+    }
+
+    return { name: browserName, version };
   }
 
   /**

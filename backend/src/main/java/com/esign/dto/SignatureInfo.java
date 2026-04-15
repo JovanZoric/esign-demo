@@ -24,5 +24,8 @@ public class SignatureInfo {
     private Boolean isValid;
     private Boolean isDemoSignature;
     private String verificationStatus;
+    private String ocspStatus;
+    private String ocspResponder;
+    private String ocspMessage;
     private String errorMessage;
 }

@@ -623,16 +623,14 @@ npm run build
 
 **Dockerfile (Backend):**
 ```dockerfile
-FROM openjdk:17-jdk-slim
-COPY target/qec-signing-demo-1.0.0.jar app.jar
-EXPOSE 8082
-ENTRYPOINT ["java", "-jar", "/app.jar"]
+FROM tomcat:10.1-jdk17-temurin
+COPY target/esign-server.war /usr/local/tomcat/webapps/esign-server.war
 ```
 
 **Dockerfile (Frontend):**
 ```dockerfile
 FROM nginx:alpine
-COPY dist /usr/share/nginx/html
+COPY esign /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/nginx.conf
 EXPOSE 80
 ```

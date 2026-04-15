@@ -26,8 +26,10 @@ const SignatureDetails: React.FC<SignatureDetailsProps> = ({ signatureInfo }) =>
             <span className="badge badge-info" style={{ backgroundColor: '#17a2b8' }}>DEMO Partially Signed</span>
           ) : signatureInfo.isDemoSignature ? (
             <span className="badge badge-info" style={{ backgroundColor: '#17a2b8' }}>DEMO Signature</span>
+          ) : signatureInfo.isValid && signatureInfo.isPartiallySigned ? (
+            <span className="badge badge-info">REAL Partially Signed</span>
           ) : signatureInfo.isValid ? (
-            <span className="badge badge-success">Valid Signature</span>
+            <span className="badge badge-success">REAL Signature</span>
           ) : (
             <span className="badge badge-danger">Invalid Signature</span>
           )}
@@ -49,6 +51,27 @@ const SignatureDetails: React.FC<SignatureDetailsProps> = ({ signatureInfo }) =>
           <>
             <dt>Verification Status:</dt>
             <dd>{signatureInfo.verificationStatus}</dd>
+          </>
+        )}
+
+        {signatureInfo.ocspStatus && (
+          <>
+            <dt>OCSP Status:</dt>
+            <dd>{signatureInfo.ocspStatus}</dd>
+          </>
+        )}
+
+        {signatureInfo.ocspResponder && (
+          <>
+            <dt>OCSP Responder:</dt>
+            <dd>{signatureInfo.ocspResponder}</dd>
+          </>
+        )}
+
+        {signatureInfo.ocspMessage && (
+          <>
+            <dt>OCSP Message:</dt>
+            <dd>{signatureInfo.ocspMessage}</dd>
           </>
         )}
 
@@ -118,6 +141,15 @@ const SignatureDetails: React.FC<SignatureDetailsProps> = ({ signatureInfo }) =>
           <p style={{ margin: '0.5rem 0 0' }}>
             This document is signed with a Qualified Electronic Certificate,
             providing the highest level of signature assurance.
+          </p>
+        </div>
+      )}
+
+      {!signatureInfo.isDemoSignature && signatureInfo.ocspStatus === 'WARNING' && (
+        <div className="info" style={{ marginTop: '1rem', backgroundColor: '#fff3cd', borderColor: '#ffeeba', color: '#856404' }}>
+          <strong>OCSP Warning</strong>
+          <p style={{ margin: '0.5rem 0 0' }}>
+            Signature is stored, but OCSP responder validation returned a warning in soft-fail mode.
           </p>
         </div>
       )}

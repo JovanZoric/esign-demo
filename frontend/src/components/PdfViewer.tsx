@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
-import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 
-// Set up the worker
+// Set up the worker for pdfjs-dist v3.x compatibility
+// Worker is copied to build output by vite config
+const pdfWorkerUrl = '/esign/pdfjs_worker.js';
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 interface PdfViewerProps {

@@ -1,5 +1,8 @@
 import axios from 'axios';
-import { DocumentDTO, SignatureInfo } from './types';
+import {
+  DocumentDTO,
+  SignatureInfo,
+} from './types';
 
 const API_BASE_URL = '/api/documents';
 

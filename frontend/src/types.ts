@@ -15,6 +15,9 @@ export interface DocumentDTO {
   isDemoSignature?: boolean;
   certificatePolicies?: string;
   verificationStatus?: string;
+  ocspStatus?: string;
+  ocspResponder?: string;
+  ocspMessage?: string;
   fileSize: number;
 }
 
@@ -33,5 +36,8 @@ export interface SignatureInfo {
   isValid?: boolean;
   isDemoSignature?: boolean;
   verificationStatus?: string;
+  ocspStatus?: string;
+  ocspResponder?: string;
+  ocspMessage?: string;
   errorMessage?: string;
 }

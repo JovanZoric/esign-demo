@@ -44,6 +44,25 @@ Spring Boot backend application for QEC smart card PDF signing integration.
 - `POST /api/documents/{id}/verify-signature` - Verify document signature
   - Response: SignatureInfo with verification details
 
+- `POST /api/documents/{id}/prepare-hash` - Prepare REAL signature hash for NexU/PKCS#11 signing
+  - Request (JSON):
+    - `signerName` (optional)
+    - `reason` (optional)
+    - `hashAlgorithm` (`SHA-256` or `SHA-512`, optional)
+  - Response (JSON):
+    - `sessionId`
+    - `hashToSignBase64`
+    - `hashAlgorithm`
+    - `expiresAt`
+    - current signature progress
+
+- `POST /api/documents/{id}/finalize-signature` - Finalize REAL signature and persist signed PDF
+  - Request (JSON):
+    - `sessionId` (required)
+    - `signatureBase64` (required, CMS/PKCS#7 detached payload from NexU)
+    - signer/certificate metadata fields (optional)
+  - Response: DocumentDTO with updated signature and OCSP status fields
+
 - `POST /api/documents/{id}/update-signed` - Upload signed version of document
   - Request: multipart/form-data with `file` parameter
   - Response: DocumentDTO with updated metadata
@@ -94,10 +113,23 @@ Edit `src/main/resources/application.yml`:
 ```yaml
 app:
   storage:
-    location: ./uploads  # PDF storage directory
+    location: ${APP_STORAGE_LOCATION:./uploads}  # PDF storage directory
   signature:
     verify-on-upload: true  # Automatically verify signatures on upload
 ```
+
+## Tomcat Deployment
+
+Build the WAR for external Tomcat 10+:
+
+```bash
+cd backend
+mvn clean package
+```
+
+Deploy `target/esign-server.war` to the Tomcat `webapps` directory.
+
+For production deployments, set `APP_STORAGE_LOCATION` to a persistent absolute path instead of relying on the local default.
 
 ## QEC Certificate Detection
 
@@ -150,6 +182,21 @@ CREATE TABLE documents (
 9. Validate certificate chain completely
 10. Store files in secure location with encryption
 
+## REAL Signing with NexU (Serbian PKCS#11 middleware)
+
+REAL signing flow is implemented in addition to existing DEMO signing:
+
+1. Frontend requests `prepare-hash` for the selected document.
+2. Backend opens an external-signing session and returns hash to sign.
+3. Frontend sends hash to NexU bridge (`nexu_get_certificates`, `nexu_sign_with_token`).
+4. Frontend submits returned signature to `finalize-signature`.
+5. Backend embeds signature into PDF and verifies signature state.
+
+OCSP behavior in this iteration is soft-fail:
+- OCSP endpoint defaults to `https://ocsp.mup.gov.rs`.
+- Signature is kept even if OCSP check fails or times out.
+- Warning is exposed via `ocspStatus` and `ocspMessage`.
+
 ## Development
 
 ### H2 Console
@@ -173,7 +220,7 @@ curl -X POST http://localhost:8082/api/documents/upload \
 
 ### Common Issues
 
-1. **Upload directory not created**: Application automatically creates `./uploads` on startup
+1. **Upload directory not created**: Application automatically creates the configured `APP_STORAGE_LOCATION` path, which defaults to `./uploads` for local development
 2. **PDF signature not detected**: Ensure PDF is signed with PKCS#7/CMS signature
 3. **QEC not detected**: Update OID constants in `PdfSignatureVerificationService` to match your CA
 4. **File too large**: Adjust `spring.servlet.multipart.max-file-size` in application.yml

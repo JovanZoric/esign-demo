@@ -1,6 +1,9 @@
 package com.esign.controller;
 
 import com.esign.dto.DocumentDTO;
+import com.esign.dto.FinalizeSignatureRequest;
+import com.esign.dto.PrepareHashRequest;
+import com.esign.dto.PrepareHashResponse;
 import com.esign.dto.SignatureInfo;
 import com.esign.service.DocumentService;
 import lombok.RequiredArgsConstructor;
@@ -103,6 +106,34 @@ public class DocumentController {
         }
 
         DocumentDTO document = documentService.updateDocumentAfterSigning(id, file);
+        return ResponseEntity.ok(document);
+    }
+
+    @PostMapping("/{id}/prepare-hash")
+    public ResponseEntity<PrepareHashResponse> prepareHash(
+            @PathVariable Long id,
+            @RequestBody(required = false) PrepareHashRequest request
+    ) {
+        log.info("Preparing REAL signature hash for document ID: {}", id);
+        PrepareHashResponse response = documentService.prepareRealSignatureHash(id, request);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/{id}/finalize-signature")
+    public ResponseEntity<DocumentDTO> finalizeSignature(
+            @PathVariable Long id,
+            @RequestBody FinalizeSignatureRequest request
+    ) {
+        log.info("Finalizing REAL signature for document ID: {}", id);
+
+        if (request == null || request.getSessionId() == null || request.getSessionId().isBlank()) {
+            throw new IllegalArgumentException("sessionId is required");
+        }
+        if (request.getSignatureBase64() == null || request.getSignatureBase64().isBlank()) {
+            throw new IllegalArgumentException("signatureBase64 is required");
+        }
+
+        DocumentDTO document = documentService.finalizeRealSignature(id, request);
         return ResponseEntity.ok(document);
     }
 

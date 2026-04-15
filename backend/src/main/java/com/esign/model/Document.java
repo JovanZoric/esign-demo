@@ -68,6 +68,15 @@ public class Document {
     @Column(length = 2000)
     private String verificationStatus;
 
+    @Column(length = 120)
+    private String ocspStatus;
+
+    @Column(length = 500)
+    private String ocspResponder;
+
+    @Column(length = 2000)
+    private String ocspMessage;
+
     @Column(nullable = false)
     private Long fileSize;
 
